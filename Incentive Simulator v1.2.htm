@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Incentive Calculator</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f6fbfc; }
+        h1 { background: teal; color: yellow; padding: 20px 10px; margin: 0; border-radius: 14px 14px 0 0; font-size: 2em; letter-spacing: 1px; }
+        .sub-header { background: #e8edef; color: #636363; padding: 13px 14px; font-size: 1.07em; font-style: italic; border-bottom: 1px solid #ccc;}
+        .calc-box { background: #fff; margin: 32px auto; max-width: 750px; border-radius: 0 0 24px 24px; box-shadow: 0 2px 18px #c8e3ee; padding: 36px 30px;}
+        label { font-weight: bold; margin: 10px 0 3px; display: block;}
+        select, input { width: 60%; padding: 7px 12px; margin-bottom: 7px; border-radius: 7px; border: 1px solid #c1e1ed; font-size: 1em; background-color: #f8fcfd;}
+        .months-box { display: flex; flex-direction: column; gap: 14px; margin-bottom: 25px;}
+        .month-entry { background: #f7fbfc; border-radius: 7px; padding: 17px 18px 8px 18px; border: 1px solid #e2e2e2; box-shadow: 0 2px 8px #e5f4f1;}
+        .mn-title { margin-bottom: 6px; font-weight: bold; color: #3a6aae;}
+        .month-row { display: flex; flex-direction: column; gap: 6px;}
+        .label-inline {display: inline-block; min-width: 120px;}
+        .target-group {margin-bottom: 0.4em;}
+        .result-inline {color: #227baa; font-weight:bold;}
+        .section-head { background: #ddf9f9; padding: 7px 3px; border-radius: 8px; margin: 15px 0 13px; font-size: 1.13em; font-weight: 600; color: #2296a6;}
+        .output { background: #eefbe7; margin: 14px 0; padding: 13px 15px; border-radius: 13px; font-weight: bold; font-size: 1.05em; color: #21763a; box-shadow: 0 2px 8px #ccebd6; }
+        button { background: teal; color: yellow; padding: 13px 38px; border: none; border-radius: 10px; font-size: 19px; margin-top: 22px; cursor: pointer; letter-spacing: 1px; box-shadow: 0 2px 10px #b3dbe6;}
+        .highlight { color: #1e86e6; font-weight: bold;}
+        .pass { color: green; font-weight: bold;}
+        .fail { color: #d41e1e; font-weight: bold;}
+        .result-table { width: 100%; background: #f5fdfe; border-radius: 7px; margin-top: 10px;}
+        .result-table th, .result-table td { padding: 8px 15px; }
+        .arpp-unit { font-size: 1.06em; color: #3d469c; background: #e5e7f6; margin-left: 15px; padding: 3px 8px; border-radius: 7px;}
+    </style>
+</head>
+<body>
+<h1>My Incentive Calculator</h1>
+<div class="sub-header">
+Disclaimer: This is an Incentive Projection Calculator, prepared under the assumption that all eligibility criteria are met and all KPIs are fully achieved.
+</div>
+<div class="calc-box">
+    <label for="unitSelect">Select Unit:</label>
+    <select id="unitSelect">
+        <option value="">--Select--</option>
+    </select>
+    <label for="qtrSelect">Select Quarter:</label>
+    <select id="qtrSelect">
+        <option value="">--Select--</option>
+        <option value="Q1">Q1</option>
+        <option value="Q2">Q2</option>
+        <option value="Q3">Q3</option>
+        <option value="Q4">Q4</option>
+    </select>
+    <label>Approx ARPP Target (Lac): <span id="arppTarget" class="arpp-unit">0.00</span></label>
+    <div class="section-head">Enter Monthly Targets & Achievements</div>
+    <div id="months" class="months-box"></div>
+    <div id="rsipResult" class="output"></div>
+    <button onclick="calculateQuarterlyIncentive()">Calculate Quarterly Incentive</button>
+    <div class="output" id="incentiveResult"></div>
+</div>
+<script>
+    const unitTable = {
+        "Kolkata": {"Q1":2.671781,"Q2":2.85454,"Q3":2.405419,"Q4":2.871782},
+        "Navi Mumbai": {"Q1":2.398197,"Q2":2.201909,"Q3":2.519215,"Q4":2.786146},
+        "Bangalore": {"Q1":2.34423,"Q2":2.614497,"Q3":2.740832,"Q4":2.806639},
+        "Mysore": {"Q1":1.454376,"Q2":1.414005,"Q3":1.384041,"Q4":1.618631},
+        "Bhubaneswar": {"Q1":2.194505,"Q2":2.308217,"Q3":2.38575,"Q4":2.542762},
+        "Chennai Main": {"Q1":4.339103,"Q2":4.912698,"Q3":4.23793,"Q4":4.841492},
+        "Jubilee Hills": {"Q1":3.207933,"Q2":3.355661,"Q3":4.054623,"Q4":4.233527},
+        "Vizag New": {"Q1":2.160824,"Q2":2.008074,"Q3":2.608388,"Q4":2.404968},
+        "Lucknow": {"Q1":2.88115,"Q2":2.587739,"Q3":2.608771,"Q4":2.81945},
+        "Vanagaram": {"Q1":2.322975,"Q2":2.491033,"Q3":2.508368,"Q4":2.495867},
+        "Indore": {"Q1":1.378673,"Q2":1.261005,"Q3":1.330991,"Q4":1.329526},
+        "Ahmedabad": {"Q1":1.807604,"Q2":1.997598,"Q3":2.138431,"Q4":2.183821},
+        "Delhi": {"Q1":3.939537,"Q2":3.947729,"Q3":3.670691,"Q4":3.652819},
+        "Jayanagar": {"Q1":2.80951,"Q2":2.727581,"Q3":2.710386,"Q4":2.546889},
+        "Nellore": {"Q1":1.576133,"Q2":1.543526,"Q3":1.662832,"Q4":1.582116},
+        "Malleshwaram": {"Q1":2.581286,"Q2":2.517374,"Q3":2.65179,"Q4":2.828231},
+        "Perungudi, OMR": {"Q1":2.114531,"Q2":2.12071,"Q3":2.43814,"Q4":2.396793},
+        "Trichy": {"Q1":1.771294,"Q2":1.738906,"Q3":1.758175,"Q4":1.87751},
+        "Madurai": {"Q1":2.747353,"Q2":2.896999,"Q3":2.728514,"Q4":2.887862},
+        "Children's Hospital": {"Q1":2.245418,"Q2":2.216672,"Q3":2.178664,"Q4":2.998372},
+        "Assam": {"Q1":1.874851,"Q2":2.121247,"Q3":1.87722,"Q4":2.061556},
+        "Kakinada": {"Q1":1.292963,"Q2":1.274388,"Q3":1.27839,"Q4":1.406576},
+        "Bilaspur": {"Q1":1.300396,"Q2":1.385481,"Q3":1.52872,"Q4":1.64972},
+        "First Med": {"Q1":2.018083,"Q2":1.845669,"Q3":2.08559,"Q4":1.994343},
+        "Secunderabad": {"Q1":1.829651,"Q2":2.070141,"Q3":2.444112,"Q4":2.294452},
+        "Nashik": {"Q1":1.94686,"Q2":1.713059,"Q3":1.960024,"Q4":2.004034},
+        "Vizag (old)": {"Q1":0.922515,"Q2":0.882824,"Q3":1.104353,"Q4":1.627537},
+        "Hyderguda": {"Q1":2.508813,"Q2":2.491891,"Q3":3.540341,"Q4":3.229204},
+        "Karim Nagar": {"Q1":1.555393,"Q2":1.090167,"Q3":1.420154,"Q4":1.55406},
+        "Karur": {"Q1":1.114065,"Q2":1.148093,"Q3":1.083989,"Q4":1.041339},
+        "DRDO": {"Q1":1.425855,"Q2":1.174119,"Q3":1.313261,"Q4":1.639981},
+        "Assam Excel care": {"Q1":1.789425,"Q2":2.058829,"Q3":1.945318,"Q4":2.030479},
+        "Karaikudi": {"Q1":0.907325,"Q2":0.806844,"Q3":0.614102,"Q4":0.666989},
+        "CRADLE SMR": {"Q1":1.709412,"Q2":2.196917,"Q3":1.882576,"Q4":1.664729},
+        "Tondiarpet": {"Q1":2.105053,"Q2":2.013498,"Q3":2.051591,"Q4":1.751536},
+        "ACI": {"Q1":2.583315,"Q2":2.680835,"Q3":3.011726,"Q4":2.514774},
+        "Proton": {"Q1":3.949474,"Q2":2.654606,"Q3":6.500452,"Q4":6.974669}
+    };
+
+    const slabs = [
+        {minV:11,maxV:24, minR:1, maxR:1, amount:18000},
+        {minV:11,maxV:24, minR:1.0001, maxR:1.05, amount:19800},
+        {minV:11,maxV:24, minR:1.05, maxR:1.1, amount:27700},
+        {minV:11,maxV:24, minR:1.1, maxR:1.2, amount:41600},
+        {minV:11,maxV:24, minR:1.2, maxR:1.4, amount:54100},
+        {minV:11,maxV:24, minR:1.4, maxR:1.8, amount:67600},
+        {minV:11,maxV:24, minR:1.8, maxR:999, amount:74400},
+        {minV:25,maxV:34, minR:1, maxR:1, amount:25000},
+        {minV:25,maxV:34, minR:1.0001, maxR:1.05, amount:27500},
+        {minV:25,maxV:34, minR:1.05, maxR:1.1, amount:38500},
+        {minV:25,maxV:34, minR:1.1, maxR:1.2, amount:57800},
+        {minV:25,maxV:34, minR:1.2, maxR:1.4, amount:75100},
+        {minV:25,maxV:34, minR:1.4, maxR:1.8, amount:93900},
+        {minV:25,maxV:34, minR:1.8, maxR:999, amount:103300},
+        {minV:35,maxV:44, minR:1, maxR:1, amount:40000},
+        {minV:35,maxV:44, minR:1.0001, maxR:1.05, amount:44000},
+        {minV:35,maxV:44, minR:1.05, maxR:1.1, amount:61600},
+        {minV:35,maxV:44, minR:1.1, maxR:1.2, amount:92400},
+        {minV:35,maxV:44, minR:1.2, maxR:1.4, amount:120100},
+        {minV:35,maxV:44, minR:1.4, maxR:1.8, amount:150100},
+        {minV:35,maxV:44, minR:1.8, maxR:999, amount:165100},
+        {minV:45,maxV:50, minR:1, maxR:1, amount:50000},
+        {minV:45,maxV:50, minR:1.0001, maxR:1.05, amount:55000},
+        {minV:45,maxV:50, minR:1.05, maxR:1.1, amount:77000},
+        {minV:45,maxV:50, minR:1.1, maxR:1.2, amount:115500},
+        {minV:45,maxV:50, minR:1.2, maxR:1.4, amount:150200},
+        {minV:45,maxV:50, minR:1.4, maxR:1.8, amount:187800},
+        {minV:45,maxV:50, minR:1.8, maxR:999, amount:206600},
+        {minV:51,maxV:999, minR:1, maxR:1, amount:60000},
+        {minV:51,maxV:999, minR:1.0001, maxR:1.05, amount:66000},
+        {minV:51,maxV:999, minR:1.05, maxR:1.1, amount:92400},
+        {minV:51,maxV:999, minR:1.1, maxR:1.2, amount:138600},
+        {minV:51,maxV:999, minR:1.2, maxR:1.4, amount:180200},
+        {minV:51,maxV:999, minR:1.4, maxR:1.8, amount:225300},
+        {minV:51,maxV:999, minR:1.8, maxR:999, amount:247800}
+    ];
+
+    window.onload = function() {
+        let sel = document.getElementById('unitSelect');
+        for(let unit in unitTable) {
+            sel.innerHTML += `<option value="${unit}">${unit}</option>`;
+        }
+        showMonthlyInputs();
+    };
+
+    function showMonthlyInputs() {
+        let container = document.getElementById('months');
+        container.innerHTML = '';
+        ['M1', 'M2', 'M3'].forEach((m, i) => {
+            const idx = i + 1;
+            container.innerHTML += `
+                <div class="month-entry">
+                  <div class="mn-title">${m}</div>
+                  <div class="month-row">
+                    <span class="target-group">
+                        <label class="label-inline">Volume Target (Integer)</label>
+                        <input type="number" id="t${idx}" min="0" step="1" pattern="[0-9]*"
+                            oninput="updateRevTarget(${idx});" autocomplete="off"/>
+                        <span class="result-inline">Revenue Target (Lac): <span id="rt${idx}">0.00</span></span>
+                    </span>
+                    <label>Achievement Volume (Integer)
+                        <input type="number" id="a${idx}" min="0" step="1" pattern="[0-9]*"
+                         oninput="rsipCheck();" autocomplete="off"/>
+                    </label>
+                    <label>Achievement Revenue (in Lacs, decimals allowed)
+                        <input type="number" id="ar${idx}" min="0" step="0.01" autocomplete="off" oninput="rsipCheck();"/>
+                    </label>
+                  </div>
+                </div>
+            `;
+        });
+    }
+
+    document.getElementById('unitSelect').addEventListener('change', showArpp);
+    document.getElementById('qtrSelect').addEventListener('change', showArpp);
+
+    let arppGlobal = 0;
+    function showArpp() {
+        const unit = document.getElementById('unitSelect').value;
+        const qtr = document.getElementById('qtrSelect').value;
+        if(unit && qtr && unitTable[unit] && unitTable[unit][qtr]) {
+            arppGlobal = +unitTable[unit][qtr];
+            document.getElementById('arppTarget').textContent = arppGlobal.toFixed(2);
+        } else {
+            arppGlobal = 0;
+            document.getElementById('arppTarget').textContent = "0.00";
+        }
+        for(let i=1;i<=3;i++) {
+            document.getElementById('t'+i).value = '';
+            document.getElementById('rt'+i).textContent = '0.00';
+            document.getElementById('a'+i).value = '';
+            document.getElementById('ar'+i).value = '';
+        }
+        document.getElementById('rsipResult').textContent = '';
+        document.getElementById('incentiveResult').textContent = '';
+    }
+
+    function updateRevTarget(idx) {
+        let t = parseInt(document.getElementById('t'+idx).value) || 0;
+        if(arppGlobal && t) {
+            document.getElementById('rt'+idx).textContent = (t * arppGlobal).toFixed(2);
+        } else {
+            document.getElementById('rt'+idx).textContent = '0.00';
+        }
+        rsipCheck();
+    }
+
+    function rsipCheck() {
+        let rsipMsg = "";
+        for(let i=1;i<=3;i++) {
+            let t = parseInt(document.getElementById('t'+i).value) || 0;
+            let a = parseInt(document.getElementById('a'+i).value) || 0;
+            let ar = +document.getElementById('ar'+i).value || 0;
+            let volPerc = t > 0 ? (a/t)*100 : 0;
+            let rTargetVal = t * arppGlobal;
+            let revPerc = (rTargetVal > 0) ? (ar/rTargetVal)*100 : 0;
+            if(t && a && arppGlobal) {
+                if(volPerc>=95 && revPerc>=100) {
+                    rsipMsg += `<div class='pass'>M${i}: Eligible for RSIP</div>`;
+                } else {
+                    rsipMsg += `<div class='fail'>M${i}: Work harder!</div>`;
+                }
+            }
+        }
+        document.getElementById('rsipResult').innerHTML = rsipMsg;
+    }
+
+    function calculateQuarterlyIncentive() {
+        let aSum = 0, arSum = 0, rTargetSum = 0, tSum = 0;
+        for(let i=1;i<=3;i++) {
+            let t = parseInt(document.getElementById('t'+i).value) || 0;
+            let a = parseInt(document.getElementById('a'+i).value) || 0;
+            let ar = +document.getElementById('ar'+i).value || 0;
+            tSum += t;
+            aSum += a;
+            arSum += ar;
+            rTargetSum += t * arppGlobal;
+        }
+        let avgAchVol = aSum / 3, avgAchRev = arSum / 3;
+        let revRatio = rTargetSum > 0 ? (arSum / rTargetSum) : 0;
+        let volPerc = tSum > 0 ? (aSum / tSum) * 100 : 0;
+        let eligible = volPerc >= 95 && revRatio >= 1.0;
+        let incentive = 0, match = null;
+        if(eligible) {
+            for(const s of slabs) {
+                if(avgAchVol>s.minV-1 && avgAchVol<=s.maxV &&
+                   revRatio>s.minR-0.0001 && revRatio<=s.maxR) {
+                    incentive=s.amount;
+                    match=s;
+                    break;
+                }
+            }
+        }
+        let html = `<table class='result-table'><tr>
+        <th>Total Target Volume</th><th>Total Achieved Volume</th><th>Volume Achievement %</th><th>Total Revenue Target (Lacs)</th><th>Total Achieved Revenue (Lacs)</th><th>Revenue %</th></tr>
+        <tr>
+            <td>${tSum}</td>
+            <td>${aSum}</td>
+            <td>${volPerc.toFixed(2)}%</td>
+            <td>${rTargetSum.toFixed(2)}</td>
+            <td>${arSum.toFixed(2)}</td>
+            <td>${(revRatio*100).toFixed(2)}%</td>
+        </tr></table>`;
+        if(eligible && incentive>0)
+            html += `<div class='pass'>🎉 Eligible for Incentive Slab: <span class='highlight'>₹${incentive}</span></div>`;
+        else if(eligible)
+            html += `<div class='fail'>Criteria met but no exact slab found.</div>`;
+        else
+            html += `<div class='fail'>Not eligible for incentive slab (min 95% Achievement Volume & 100% Revenue required)</div>`;
+        document.getElementById('incentiveResult').innerHTML = html;
+    }
+</script>
+</body>
+</html>
